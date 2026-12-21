@@ -8,8 +8,8 @@ on:
   schedule:
     # 13:20 KST - 본 실행과 재시도가 모두 끝난 뒤 확인
     - cron: '20 4 * * *'
-    # 21:00 KST - 저녁 재확인
-    - cron: '0 12 * * *'
+    # 21:07 KST - 저녁 재확인 (정각은 schedule 지연이 잦아 7분 늦춤)
+    - cron: '7 12 * * *'
   push:
     paths:
       - 'data/columns_db.json'
@@ -38,6 +38,10 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             # 백필 push 가 오늘 발행 전에 올 수 있으므로 push 때는 오늘 누락을 경고로만
+            python scripts/check_coverage.py --allow-today-missing
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Seoul date +%H%M)" -lt 1320 ]; then
+            # schedule 실행이 지연돼 자정을 넘기면 오늘 발행(06:33) 전이라 오탐이 된다.
+            # 13:20 전에는 오늘 누락을 경고로만 처리하고, 어제까지의 누락은 그대로 실패시킨다.
             python scripts/check_coverage.py --allow-today-missing
           else
             python scripts/check_coverage.py
